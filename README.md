@@ -1,7 +1,11 @@
 
 <p align="center">
-<img src="./assets/images/glotlid_logo.svg" alt="GlotLID" width="30%" />
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="./assets/images/glotlid_logo_dark.svg">
+<img src="./assets/images/glotlid_logo.svg" alt="GlotLID logo" width="110">
+</picture>
 </p>
+<h1 align="center">GlotLID</h1>
 <p align="center">
 <a href="https://huggingface.co/cis-lmu/glotlid"><img alt="HuggingFace Model" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Model-8A2BE2"></a>
 <a href="https://huggingface.co/spaces/cis-lmu/glotlid-space"><img alt="HuggingFace Demo" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Space (Demo)-orange"></a>
@@ -10,217 +14,134 @@
 <a href="https://arxiv.org/abs/2310.16248"><img alt="arXiv" src="https://img.shields.io/badge/arXiv-2310.16248-b31b1b.svg"></a>
 </p>
 
-## Language Identification with Support for More Than 2000 Labels
+<p align="center">Open-source language identification for 2,581 labels.</p>
 
-**TL;DR**: The repository introduces **GlotLID**, an open-source language identification (LID) model with support for more than **2000 labels**.
+## Models
 
-**Latest:** GlotLID is now updated to V3. V3 supports 2102 labels (three-letter [ISO 639-3](https://iso639-3.sil.org/code_tables/639/data) codes with script). For more details on the supported languages and performance, as well as significant changes from previous versions, please refer to [languages-v3.md](./languages-v3.md).
+- **GlotLID v4** (`model.bin` = `model_v4.bin`): 2,581 labels, 2,411 [ISO 639-3](https://iso639-3.sil.org/code_tables/639/data) codes (some in more than one script) plus the `zxx` noise labels. Languages and scores: [languages-v4.md](./languages-v4.md).
+- **GlotLID v4 small** (`model_v4_small.bin`): the same labels, 7 to 15 times faster, less accurate on short text.
+- Older versions stay in the [Hugging Face repository](https://huggingface.co/cis-lmu/glotlid): see [Versions](#versions).
 
 ## Features
-- Language Identification
-- Get Sentence Vectors in respect to many languages
-- Limit the language identification model to a smaller set of languages: The SET! evaluation part in the original paper.
+
+- Language identification, top-k labels with probabilities.
+- Sentence vectors.
+- Prediction limited to a set of languages, with no retraining.
+- Code-switching with [MaskLID](https://github.com/cisnlp/MaskLID): the languages of a mixed text and the words of each (also in the Code-Switching tab of the [demo](https://huggingface.co/spaces/cis-lmu/glotlid-space)).
 
 ## How to use
 
-### Load the model (Python)
+### Load the model
 
 ```python
-# pip install fasttext-numpy2-wheel  # For newer Python versions ≥ 3.10, install this instead of "fasttext"
-# pip install huggingface_hub
-
+# pip install fasttext-turbo huggingface_hub
 import fasttext
 from huggingface_hub import hf_hub_download
 
-# download model and get the model path
-# cache_dir is the path to the folder where the downloaded model will be stored/cached.
-model_path = hf_hub_download(repo_id="cis-lmu/glotlid", filename="model.bin", cache_dir=None)
-print("model path:", model_path)
-
-# load the model
+model_path = hf_hub_download(repo_id="cis-lmu/glotlid", filename="model.bin")
 model = fasttext.load_model(model_path)
 ```
 
-If you do not want to always get the latest model (`model.bin`) and prefer to fix the version you are using, use `model_v?.bin` for example `model_v3.bin` (`?` is the version: we have `1`, `2`, `3`). See [versions](./#versions) for more.
+- [fastText-turbo](https://github.com/CommonGlot/fastText-turbo) is a drop-in replacement for fastText: same `import fasttext`, model files and API, prebuilt wheels. With GlotLID v4 it is 2.9 times faster on one x86 CPU core and gives the same top labels.
+- The original `fasttext` package (or `fasttext-numpy2-wheel`) also works.
+- To pin a version, load `model_v4.bin`, `model_v4_small.bin`, `model_v3.bin`, ... instead of `model.bin`.
 
-Now you can use it for differnet applications:
-
-#### For Language Identification :
+### Language identification
 
 ```python
-"""Language Identification"""
-# predict language label (call this function as many times as needed)
 model.predict("Hello, world!")
 # (('__label__eng_Latn',), array([0.99850202]))
-```
 
-If you need top k prediction then, for example k = 3:
-```python
-model.predict("Hello, world!", 3)
+model.predict("Hello, world!", k=3)
 # (('__label__eng_Latn', '__label__sun_Latn', '__label__ind_Latn'), array([9.98502016e-01, 7.95848144e-04, 3.11827025e-04]))
-```
 
-If you want to see which labels (language_scripts) are supported by the model, check the list of them by:
-
-```python
 model.labels
 # ['__label__eng_Latn', '__label__rus_Cyrl', '__label__arb_Arab', '__label__por_Latn', ...]
 ```
 
-#### For getting sentence vectors:
+### Many lines on a GPU
 
 ```python
-"""Sentence Vectors"""
-# get sentence vector of input sentence (call this function as many times as needed)
-embedding = model.get_sentence_vector(sent)
+# pip install "fasttext-turbo[gpu]"
+labels, probs = model.predict(list_of_lines, k=1, device="cuda")   # or ["cuda:0", "cuda:1"], "mps"
 ```
 
-### Limit the model to a smaller set of languages (Python)
+- With fastText-turbo, one NVIDIA L40S predicts GlotLID v4 at about 3.4 million lines per second (`as_arrays=True`).
+- The GPU gives the CPU's top labels; probabilities differ in the last digits.
 
-You do not need to train another model for this. Just limit the prediction to the set you want. You can do it in two ways: `after` the prediction over all available classes, limit to those you want, or `before` the prediction, first limit to those you want, and then predict. If you want your probability to also be normalized to the set you specify, choose the `before` mode (default). However, if you want the probability you have to be in respect to all languages and then become limited to the set you have chosen, use the `after` mode.
-
-You can find how we to do this in [customlid.py](./assets/inference/customlid.py).
-
-<details>
-  <summary>Click to see the CustomLID class code.</summary>
+### Sentence vectors
 
 ```python
-import fasttext
-import numpy as np
-class CustomLID:
-    def __init__(self, model_path, languages = -1, mode='before'):
-        self.model = fasttext.load_model(model_path)
-        self.output_matrix = self.model.get_output_matrix()
-        self.labels = self.model.get_labels()
-        
-        # compute language_indices
-        if languages !=-1 and isinstance(languages, list):
-            self.language_indices = [self.labels.index(l) for l in list(set(languages)) if l in self.labels]
-
-        else:
-            self.language_indices = list(range(len(self.labels)))
-
-        # limit labels to language_indices
-        self.labels = list(np.array(self.labels)[self.language_indices])
-        
-        # predict
-        self.predict = self.predict_limit_after_softmax if mode=='after' else self.predict_limit_before_softmax
-
-    
-    def predict_limit_before_softmax(self, text, k=1):
-        
-        # sentence vector
-        sentence_vector = self.model.get_sentence_vector(text)
-        
-        # dot
-        result_vector = np.dot(self.output_matrix[self.language_indices, :], sentence_vector)
-
-        # softmax
-        softmax_result = np.exp(result_vector - np.max(result_vector)) / np.sum(np.exp(result_vector - np.max(result_vector)))
-
-        # top k predictions
-        top_k_indices = np.argsort(softmax_result)[-k:][::-1]
-        top_k_labels = [self.labels[i] for i in top_k_indices]
-        top_k_probs = softmax_result[top_k_indices]
-
-        return tuple(top_k_labels), top_k_probs
-
-
-    def predict_limit_after_softmax(self, text, k=1):
-        
-        # sentence vector
-        sentence_vector = self.model.get_sentence_vector(text)
-        
-        # dot
-        result_vector = np.dot(self.output_matrix, sentence_vector)
-
-        # softmax
-        softmax_result = np.exp(result_vector - np.max(result_vector)) / np.sum(np.exp(result_vector - np.max(result_vector)))
-
-        # limit softmax to language_indices
-        softmax_result = softmax_result[self.language_indices]
-
-        
-        # top k predictions
-        top_k_indices = np.argsort(softmax_result)[-k:][::-1]
-        top_k_labels = [self.labels[i] for i in top_k_indices]
-        top_k_probs = softmax_result[top_k_indices]
-
-        return tuple(top_k_labels), top_k_probs
-
+embedding = model.get_sentence_vector(sentence)
 ```
 
-</details>
+### Limit the model to a set of languages
 
-You can load the model with CustomLID class to limit your prediction to the set of limited_languages:
+No new model is needed. [customlid.py](./assets/inference/customlid.py) limits the prediction to the labels you choose:
+
+- `mode="before"` (default): limit first, then predict; probabilities are normalized over your set.
+- `mode="after"`: predict over all labels, then keep yours; a text in none of your languages gets a low probability for all of them.
 
 ```python
 from huggingface_hub import hf_hub_download
+from customlid import CustomLID
 
-# download model and get the model path
-# cache_dir is the path to the folder where the downloaded model will be stored/cached.
-model_path = hf_hub_download(repo_id="cis-lmu/glotlid", filename="model.bin", cache_dir=None)
-print("model path:", model_path)
+model_path = hf_hub_download(repo_id="cis-lmu/glotlid", filename="model.bin")
 
-
-# to make sure these languages are available in GlotLID check the list of supported labels in model.labels
-limited_languages = ['__label__eng_Latn', '__label__arb_Arab', '__label__rus_Cyrl', '__label__por_Latn', '__label__pol_Latn', '__label__hin_Deva']
-
-model = CustomLID(model_path, languages = limited_languages , mode='before')
+# labels with or without "__label__"; see model.labels
+limited_languages = ['eng_Latn', 'arb_Arab', 'rus_Cyrl', 'por_Latn', 'pol_Latn', 'hin_Deva']
+model = CustomLID(model_path, languages=limited_languages, mode='before')
 
 model.predict("Hello, world!", 3)
+# (('__label__eng_Latn', '__label__pol_Latn', '__label__hin_Deva'), array([9.9995399e-01, 4.2381755e-05, 3.2946982e-06], dtype=float32))
+
+model.predict(["Hello, world!", "Привет, мир!"], 3)   # many texts at once, one result per text
 ```
 
+- `model_path` can also be a model loaded with `fasttext.load_model`, so several `CustomLID`s can share one model.
+- `predict(text, k=1, threshold=0.0)` works like fastText's: `k=-1` returns all chosen labels, `threshold` drops low ones.
+- Labels the model does not have are skipped with a warning.
 
 ## Versions
 
-We always maintain the previous version of GlotLID in our [huggingface](https://huggingface.co/cis-lmu/glotlid) repository.
+| File | Coverage | Notes |
+|---|---|---|
+| `model_v1.bin` | 1,665 languages | the GlotLID paper |
+| `model_v2.bin` | 1,847 labels | more languages, noisy corpora cleaned |
+| `model_v3.bin` | 2,102 labels | macrolanguages excluded, `zxx` and `und` labels; [languages-v3.md](./languages-v3.md) |
+| `model_v4.bin` | 2,581 labels | labels kept only where they work on independent benchmarks; trained on short spans and normalized lines, much better on short text; [languages-v4.md](./languages-v4.md) |
+| `model_v4_small.bin` | 2,581 labels | 16 dimensions, hierarchical softmax, 131 MB |
 
-To access a specific version, simply append the version number to the filename.
+- `model.bin` is always the latest stable version (v4 now).
+- v4 is 96-dimensional (781 MB), with character n-grams of 2 to 5 and word n-grams of 1. The score of a text is the sum of its words' scores, so MaskLID's per-word scores are exact.
+- v4 small with fastText-turbo: 76k full lines and 242k 20-character lines per second on one CPU core (`lid.176.bin`: 85k and 278k). Held-out macro F1 .944 vs .993 (v4) on full lines, .729 vs .942 on 20 characters.
+- v4 was trained with [fastText-turbo](https://github.com/CommonGlot/fastText-turbo) and [lid-train](https://github.com/CommonGlot/lid-train) and evaluated with [lid-eval](https://github.com/CommonGlot/lid-eval). The synthetic text of rare-script labels comes from [lid-audit](https://github.com/CommonGlot/lid-audit).
 
-For v1: `model_v1.bin` (introduced in the GlotLID paper and used in all experiments).
+## Data
 
-For v2: `model_v2.bin` (an edited version of v1, featuring more languages, and cleaned from noisy corpora based on the analysis of v1).
-- It suuports 1802 three-letter iso codes (1847 three letter iso codes with script)
-- For 1626 three-letter iso codes; v2 on the test set achieved F1 of 0.996 and FPR of 0.0002.
-  - These 1626 languages are selected based on the 0.5 F1 threshold and 0.0005 FPR threshold for low resource languages.
-
-For v3: `model_v3.bin` (an edited version of v2, featuring more languages, excluding macro languages, further cleaned from noisy corpora and incorrect metadata labels based on the analysis of v2, supporting "zxx" and "und" series labels).
-- It supports 1880 three-letter ISO codes (2114 three-letter ISO codes with script).
-- For more details on the supported languages and performance, significant changes from previous versions, refer to [languages-v3.md](./languages-v3.md).
-
-
-`model.bin` always refers to the latest version (v3 now).
-
-
-## Data Sources 
-
-See list of data sources [here](./sources.md).
-We made a version of the dataset available for research purposes, which can be requested for access: https://huggingface.co/datasets/cis-lmu/glotlid-corpus
-
-You're welcome to open a [pull request](https://github.com/cisnlp/GlotLID/pulls) or ([issue](https://github.com/cisnlp/GlotLID/issues)) and contribute new resources to our data list. Even for the languages we already support, we're actively seeking additional resources to mitigate domain shift issues.
-
-
-## Benchmark 
-
-- UDHR: access our clean version of udhr [here](https://huggingface.co/datasets/cis-lmu/udhr-lid).
-- FLORES-200: devtest part of [FLORES-200](https://github.com/facebookresearch/flores/blob/main/flores200/README.md).
+- Sources: [sources.md](./sources.md).
+- The training corpus: [cis-lmu/glotlid-corpus](https://huggingface.co/datasets/cis-lmu/glotlid-corpus) (access on request, for research).
 
 ## Evaluation
 
-You can find how we compute F1, Recall, Precision, and FPR in [metrics.py](./assets/inference/metrics.py).
-
+- [lid-eval](https://github.com/CommonGlot/lid-eval) runs GlotLID and other identifiers on the public benchmarks (FLORES+, UDHR, CommonLID and more) with the same label rules.
+- Our cleaned UDHR benchmark: [cis-lmu/udhr-lid](https://huggingface.co/datasets/cis-lmu/udhr-lid).
+- F1, recall, precision and FPR: [metrics.py](./assets/inference/metrics.py).
 
 ## FAQ
-- If you see wrong predicted tags by GlotLID for a normal long text open an [issue](https://github.com/cisnlp/GlotLID/issues), however:
-  - if the script is not supported by our model then use [GlotScript](https://github.com/cisnlp/GlotLID) to verify for the predicted `lang_script`, script in the sentence exists!  Otherwise, you need to write a function that returns 'und_mainscript' in this situations. GlotScript can identify both the mainscript and all available scripts in the sentence. We recommend using GlotLID in conjunction with GlotScript.
-  - The high confidence threshold for each language could be different. This is because not all languages have the same distance from each other. For one language, 0.6 is a lot because it is very close to a similar language (such as dyu and bam), while for another, 0.9 might not be. 
-  - This model is primarily trained on longer sentences, avoid using it on very short sentences. Other language identification models are not good at short sentences as well unless you increase the ngram size (in training), which is computationally expensive.
-  -  In GlotLID, the false positive rate (FPR) for high-resource languages is much higher than for low-resource languages. However, even with this higher FPR, it is still lower than in a situation where the language identification model only recognizes high-resource languages. We are also okay with this situation since our main concern is for the FPR of low-resource languages to be low. The high-resource base frequency is much higher than for low-resource languages, so cleanliness would not be a threat for those languages. However, for a low-resource language with a low base frequency, even a small FPR might result in most of the corpus being noisy.
-- Don't forget, you don't always need to run the language identification model in full. If you have a setup where you know it can only be a set of specific languages (susbet of languages), then limit the prediction to those. We have provided the code for limiting it in this readme.
-- If you want to add a language, provide the resource in an open [issue](https://github.com/cisnlp/GlotLID/issues), and we will add it. If you require the model urgently, we can expedite the process in less than a week (the training itself takes less than a day). However, if there's no immediate urgency, that language will be included in the official release according to our schedule (depends on new resources).-
-- If you want to collaborate, please send us an email (to: amir@cis.lmu.de) specifying the type of collaboration you need from us.
-- for the rest of requests feel free to email or open an issue.
+
+- **A wrong label on a normal text?** Open an [issue](https://github.com/cisnlp/GlotLID/issues).
+- **A script the model does not support?** Check the script of the text with [GlotScript](https://github.com/cisnlp/GlotScript). It finds the main script and all scripts of a text. We recommend using GlotLID with GlotScript.
+- **Which confidence threshold?** It depends on the language. A language with a close neighbour (such as dyu and bam) can be right at 0.6, while another needs 0.9.
+- **Short texts?** v4 is trained on short spans and works well on them; v4 small and older versions are weaker there.
+- **False positives?** High-resource languages have a higher false positive rate than low-resource ones. We keep it this way: for a rare language, even a small FPR would fill its corpus with other languages.
+- **Only a few languages possible?** Limit the prediction to them (see above).
+- **Add a language?** Point us to the text in an [issue](https://github.com/cisnlp/GlotLID/issues). It goes into the next release.
+- **Collaboration or other requests:** email amir@cis.lmu.de or open an issue.
+
+## Contributing
+
+Issues and pull requests are welcome, also for new data sources, including more text for languages we already support.
 
 ## License
 The model is distributed under the Apache License, Version 2.0 plus notices (see LICENSE file for full terms).
@@ -242,16 +163,17 @@ the authors. Reasonable efforts will be made to review and address such requests
 
 ## Citation
 
-If you find our model, code and list of data sources useful for your research, please cite:
+If you use GlotLID, its code or its list of data sources, please cite:
 
-```
-@inproceedings{
-    kargaran2023glotlid,
-    title={{G}lot{LID}: Language Identification for Low-Resource Languages},
-    author={Kargaran, Amir Hossein and Imani, Ayyoob and Yvon, Fran{\c{c}}ois and Sch{\"u}tze, Hinrich},
-    booktitle={The 2023 Conference on Empirical Methods in Natural Language Processing},
-    year={2023},
-    url={https://openreview.net/forum?id=dl4e3EBz5j}
+```bibtex
+@inproceedings{kargaran2023glotlid,
+  title = {{GlotLID}: Language Identification for Low-Resource Languages},
+  author = {Kargaran, Amir Hossein and Imani, Ayyoob and Yvon, Fran{\c{c}}ois and Sch{\"u}tze, Hinrich},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP 2023},
+  pages = {6155--6218},
+  year = {2023},
+  publisher = {Association for Computational Linguistics},
+  url = {https://aclanthology.org/2023.findings-emnlp.410/},
+  doi = {10.18653/v1/2023.findings-emnlp.410}
 }
 ```
-
