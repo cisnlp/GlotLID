@@ -129,7 +129,7 @@ For v3: `model_v3.bin` (an edited version of v2, featuring more languages, exclu
 
 
 For v4: `model_v4.bin` (an edited version of v3: labels kept only where they work on independent benchmarks, so some v3 labels were merged or removed, further cleaned corpora, and trained on random short spans and normalized lines, which makes it markedly better on short text).
-- It supports 2448 labels (2,268 three-letter ISO codes, with the `zxx` and `und` series). This is the second v4 release (December 2026); the first v4 release (November 2026, 2060 labels) is at revision `e9592e0` of the Hugging Face repository.
+- It supports 2448 labels (2,268 three-letter ISO codes, with the `zxx` and `und` series). This is the second v4 release (December 2026); the first v4 release (November 2026, 2060 labels) is under the tag `v4-first` of the Hugging Face repository.
 - Trained with [fastText-turbo](https://github.com/CommonGlot/fastText-turbo) and [lid-train](https://github.com/CommonGlot/lid-train); it loads in fastText and fastText-turbo like the previous versions. It is 96-dimensional (781 MB) and uses character n-grams of 2 to 5 with word n-grams of 1, so nothing is shared between neighbouring words: the scores of a text add up from the scores of its words, which makes the per-word scores that [MaskLID](https://github.com/cisnlp/MaskLID) uses for code-switching exact.
 - For more details on the supported languages and performance, and the changes from v3 and from the first v4 release, refer to [languages-v4.md](./languages-v4.md).
 

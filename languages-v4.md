@@ -2,7 +2,7 @@
 
 GlotLID v4 (`model_v4.bin`, also `model.bin`) supports **2448 labels**: 2,268 ISO 639-3 language codes (some in more than one script), plus the "zxx" and "und" series. GlotLID v4 small (`model_v4_small.bin`) has the same labels. Both are trained with [fastText-turbo](https://github.com/CommonGlot/fastText-turbo) on the [GlotLID corpus](https://huggingface.co/datasets/cis-lmu/glotlid-corpus) with [lid-train](https://github.com/CommonGlot/lid-train) (recipes `glotlid-v4` and `glotlid-v4-small`).
 
-This is the second v4 release (December 2026). It replaces the first v4 release (November 2026, 2060 labels) under the same file names; the first release is in the model repository's history (revision `e9592e0`).
+This is the second v4 release (December 2026). It replaces the first v4 release (November 2026, 2060 labels) under the same file names; the first release is under the tag `v4-first` of the model repository.
 
 **Changes from v3**
 
