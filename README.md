@@ -14,7 +14,7 @@
 
 **TL;DR**: The repository introduces **GlotLID**, an open-source language identification (LID) model with support for more than **2000 labels**.
 
-**Stable:** GlotLID **v4** (`model.bin`, the same file as `model_v4.bin`) supports 2448 labels (2,268 [ISO 639-3](https://iso639-3.sil.org/code_tables/639/data) language codes, some in more than one script, with the `zxx` and `und` series). **GlotLID v4 small** (`model_v4_small.bin`) has the same labels and is 6 to 14 times faster (the most on short text). For the supported languages, performance and the changes from v3 and from the first v4 release, see [languages-v4.md](./languages-v4.md).
+**Stable:** GlotLID **v4** (`model.bin`, the same file as `model_v4.bin`) supports 2581 labels (2,411 [ISO 639-3](https://iso639-3.sil.org/code_tables/639/data) language codes, some in more than one script, with the `zxx` series). **GlotLID v4 small** (`model_v4_small.bin`) has the same labels and is 7 to 15 times faster (the most on short text). For the supported languages, performance and the changes from v3 and from the first v4 release, see [languages-v4.md](./languages-v4.md).
 
 **Previous:** GlotLID v3 (`model_v3.bin`) supports 2102 labels; see [languages-v3.md](./languages-v3.md).
 
@@ -129,11 +129,11 @@ For v3: `model_v3.bin` (an edited version of v2, featuring more languages, exclu
 
 
 For v4: `model_v4.bin` (an edited version of v3: labels kept only where they work on independent benchmarks, so some v3 labels were merged or removed, further cleaned corpora, and trained on random short spans and normalized lines, which makes it markedly better on short text).
-- It supports 2448 labels (2,268 three-letter ISO codes, with the `zxx` and `und` series). This is the second v4 release (December 2026); the first v4 release (November 2026, 2060 labels) is under the tag `v4-first` of the Hugging Face repository.
+- It supports 2581 labels (2,411 three-letter ISO codes, with the `zxx` series). This is the second v4 release (December 2026); the first v4 release (November 2026, 2060 labels) is under the tag `v4-first` of the Hugging Face repository.
 - Trained with [fastText-turbo](https://github.com/CommonGlot/fastText-turbo) and [lid-train](https://github.com/CommonGlot/lid-train); it loads in fastText and fastText-turbo like the previous versions. It is 96-dimensional (781 MB) and uses character n-grams of 2 to 5 with word n-grams of 1, so nothing is shared between neighbouring words: the scores of a text add up from the scores of its words, which makes the per-word scores that [MaskLID](https://github.com/cisnlp/MaskLID) uses for code-switching exact.
 - For more details on the supported languages and performance, and the changes from v3 and from the first v4 release, refer to [languages-v4.md](./languages-v4.md).
 
-For v4 small: `model_v4_small.bin` (the same 2448 labels in a 16-dimensional model with hierarchical softmax, 131 MB). It is as fast as fastText's `lid.176.bin` with [fastText-turbo](https://github.com/CommonGlot/fastText-turbo) 0.1.2 or later (78k full lines and 247k 20-character lines per second on one CPU core) and is less accurate than v4, mostly on short text (held-out macro F1 .951 vs .993 on full lines, .747 vs .946 on 20 characters).
+For v4 small: `model_v4_small.bin` (the same 2581 labels in a 16-dimensional model with hierarchical softmax, 131 MB). It is nearly as fast as fastText's `lid.176.bin` with [fastText-turbo](https://github.com/CommonGlot/fastText-turbo) 0.1.2 or later (76k full lines and 242k 20-character lines per second on one CPU core; `lid.176.bin` 85k and 278k) and is less accurate than v4, mostly on short text (held-out macro F1 .944 vs .993 on full lines, .729 vs .942 on 20 characters).
 
 `model.bin` always refers to the latest stable version (v4 now).
 
